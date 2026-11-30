@@ -18,6 +18,7 @@ function makeTask(overrides: Partial<Task> = {}): Task {
     position: 1,
     carryCount: 0,
     createdAt: Date.now(),
+    goalId: null,
     ...overrides,
   };
 }

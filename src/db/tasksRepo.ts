@@ -9,6 +9,7 @@ export type Task = {
   position: number;
   carryCount: number;
   createdAt: number; // epoch ms
+  goalId: string | null; // spec 3.8 v10: the linked year goal, if any
 };
 
 type TaskRow = {
@@ -18,6 +19,7 @@ type TaskRow = {
   position: number;
   carry_count: number;
   created_at: number;
+  goal_id: string | null;
 };
 
 function fromRow(row: TaskRow): Task {
@@ -28,6 +30,7 @@ function fromRow(row: TaskRow): Task {
     position: row.position,
     carryCount: row.carry_count,
     createdAt: row.created_at,
+    goalId: row.goal_id ?? null,
   };
 }
 
@@ -45,20 +48,21 @@ export function listByDay(day: string): Task[] {
   return rows.map(fromRow);
 }
 
-/** Appends a new task to the bottom of `day`'s list. */
-export function add(day: string, text: string): Task {
+/** Appends a new task to the bottom of `day`'s list, optionally linked to a goal (spec 3.8 v10). */
+export function add(day: string, text: string, goalId: string | null = null): Task {
   const id = Crypto.randomUUID();
   const position = nextPosition(day);
   const createdAt = Date.now();
   getDb().runSync(
-    'INSERT INTO tasks (id, text, day, position, carry_count, created_at) VALUES (?, ?, ?, ?, 0, ?)',
+    'INSERT INTO tasks (id, text, day, position, carry_count, created_at, goal_id) VALUES (?, ?, ?, ?, 0, ?, ?)',
     id,
     text,
     day,
     position,
-    createdAt
+    createdAt,
+    goalId
   );
-  return { id, text, day, position, carryCount: 0, createdAt };
+  return { id, text, day, position, carryCount: 0, createdAt, goalId };
 }
 
 export function remove(id: string): void {

@@ -1,6 +1,6 @@
 # One-Day To-Do — Product & Technical Spec
 
-> Handoff document for the development session. Everything here was agreed with the owner on 2026-09-29 (v9: keep unplanned tasks, catch-up sheet).
+> Handoff document for the development session. Everything here was agreed with the owner on 2026-09-29 (v10: year goals).
 > Build exactly this; anything not listed is out of scope. When in doubt, choose the simpler option.
 
 ---
@@ -159,6 +159,45 @@ Changing any time setting reschedules the notification immediately and recompute
 - Ask for notification permission on first launch. If permission is denied, the app works normally with no reminder.
 - Use a daily trigger (`{ type: SchedulableTriggerInputTypes.DAILY, hour, minute }`). Cancel all scheduled notifications and reschedule whenever the settings change.
 - Tapping the notification opens the app in planning mode, so the carry-over sheet appears when it applies.
+
+### 3.8 Year goals (v10)
+**Purpose: meaning only.** A quiet reminder of *why* the daily tasks matter. **No progress tracking** of any kind: no counts, bars, percentages or history. (Research basis: high-level "why" construal supports self-control, Fujita et al. 2006; commitment framing beats progress framing, Fishbach & Dhar 2005; positive fantasies without action drain energy, Kappes & Oettingen 2011.)
+
+**Decided so far (owner, 2026-11-30):**
+- **At most 3 goals.** One level only: no milestones or subtasks. A bigger goal follows a smaller one in sequence (for example *20 half marathons*, then later *a marathon*).
+- Each goal has a short **name** (about 16 characters max, so three fit on one header line), an optional **why** (for example *for health*), and a **colour** from the sun-faded palette: dusty blue `#7E9CBB`, faded terracotta `#CF9A82`, sage `#9DB38F` (more faded tones may be added). Colour alone distinguishes goals; the app is personal, so colour-blind accessibility is explicitly out of scope.
+- **Main screen:** under the day line, one quiet goals line: a soft dot (10pt circle in the goal colour) plus the goal name for each goal, 13pt muted. **No year shown.** The line is **display-only (not tappable)**, so it never opens a window by accident.
+- **Linked tasks** show the same 10pt soft dot in a 20pt left column; unlinked tasks keep that column empty, so the text stays aligned.
+- **Tapping a task still does nothing** (unchanged; swipe completes).
+- **Linking** happens only while adding a task: a row of goal chips (soft dot + name) above the input bar; one tap links, no tap means no link. A task can't be re-linked later (tasks aren't editable).
+- **All goal management lives in Settings → Goals:** add (while fewer than 3), edit the name, why and colour (goals **are** editable), and **Done** / **Let it go**. Both remove the goal; the two words exist only for the owner's sense of closure.
+- **No "set a new goal?" prompt** after Done or Let it go. An emptier goal line is the accomplishment; a new goal is added only when the owner decides to, in Settings.
+- **Lifetime:** per calendar year. At the first open of a new year, a re-commit sheet (like the evening sheet) lists last year's goals **unselected**: keep (re-commit) or let go. Kept goals show a quiet "since <year>" in Settings → Goals.
+
+**Data rules (must hold everywhere):**
+- A task stores an optional `goal_id`. The goal's name, why and colour are read through the reference, so editing a goal updates every dot at once.
+- **When a goal is removed** (Done, Let it go, or let go at the year-end re-commit), **remove the link from every task that has it**: Today, Tomorrow, pending catch-up tasks, and tasks in a pending Undo batch. Their dots disappear immediately (`ON DELETE SET NULL`, plus refreshing the store lists).
+- **When a task moves to another day** (evening `Move N`, catch-up `Keep N`), **its goal link moves with it**.
+  - Duplicate-text merge (3.4): if the existing Tomorrow task has no link and the moved one has one, the existing task takes the moved task's link. If both are linked, the existing link stays.
+- **Undo** restores a task with its link, unless the goal was removed in the meantime (then it has no link).
+- Goals don't count toward the 10-task limit and never appear as tasks.
+
+**Screens (designed 2026-11-30, canvas row "Managing goals + new year"):**
+- **Settings:** a new first section **Goals** with one row: the goals' soft dots, the label `Goals`, and `N of 3 ›` on the right. It opens **Settings → Goals**.
+- **Settings → Goals:** one row per goal, with its dot, the name (17pt) and below it the why in grey (13pt), plus `· since <year>` when the goal was kept from an earlier year. The row opens the goal screen. An `Add goal` row with a dashed empty dot appears only while there are fewer than 3 goals. Caption: "Up to 3 goals. They show under the date as a quiet reminder of why."
+- **Goal screen (add and edit):**
+  - Fields: `Name` (1–16 characters, with a counter `n / 16`) and `Why` (optional, 0–40 characters).
+  - `Colour`: 5 swatches — dusty blue `#7E9CBB`, faded terracotta `#CF9A82`, sage `#9DB38F`, faded ochre `#D4BC85`, dusty lavender `#B0A3C6`. A new goal defaults to the first colour no other goal uses.
+  - Editing saves when leaving the screen. Adding uses the same screen with an `Add` button.
+  - For an existing goal, the bottom shows a black `Done` button and a grey `Let it go` button.
+  - **Both ask for confirmation first** (they can't be undone): `Mark "<name>" as done?` → `Done` / `Cancel`, and `Let "<name>" go?` → `Let it go` / `Cancel`.
+- **New-year re-commit sheet:**
+  - Shown on the first open in a new calendar year (by the logical date) when goals exist.
+  - It follows the move-sheet pattern: title `A new year`, subtitle `Keep the goals that still matter.`, one row per goal (dot, name, why, `since`), all **unselected**, tap toggles a ✓.
+  - Buttons: `Keep N` (disabled as `Keep` when nothing is selected) and `Let them go`. Unkept goals are removed with the usual unlinking.
+  - A backdrop tap only closes it; it shows again on the next open.
+  - With **no goals, there's no sheet**: the year is just recorded silently.
+  - Order when several sheets are due: catch-up first, then the new year, then the evening sheet.
 
 
 ---

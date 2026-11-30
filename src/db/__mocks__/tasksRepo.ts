@@ -17,7 +17,7 @@ export function listByDay(day: string): Task[] {
     .sort((a, b) => a.position - b.position);
 }
 
-export function add(day: string, text: string): Task {
+export function add(day: string, text: string, goalId: string | null = null): Task {
   const task: Task = {
     id: `mock-task-${++counter}`,
     text,
@@ -25,6 +25,7 @@ export function add(day: string, text: string): Task {
     position: maxPosition(day) + 1,
     carryCount: 0,
     createdAt: Date.now(),
+    goalId,
   };
   tasks.push(task);
   return task;
@@ -77,6 +78,11 @@ export function listBefore(dayKey: string): Task[] {
 
 export function inTransaction(fn: () => void): void {
   fn();
+}
+
+/** Test-only: what the real goalsRepo's `UPDATE tasks SET goal_id = NULL` does, for the goals mock to call. */
+export function __unlinkGoal(goalId: string): void {
+  for (const task of tasks) if (task.goalId === goalId) task.goalId = null;
 }
 
 /** Test-only: empties the in-memory table. */

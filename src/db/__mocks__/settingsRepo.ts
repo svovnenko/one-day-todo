@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastCompletedDate: null,
   appearance: 'system',
   keepUnplanned: true,
+  goalsYear: null,
 };
 
 let settings: Settings = { ...DEFAULT_SETTINGS };
@@ -43,6 +44,10 @@ export function setAppearance(appearance: Settings['appearance']): void {
 
 export function setKeepUnplanned(enabled: boolean): void {
   settings.keepUnplanned = enabled;
+}
+
+export function setGoalsYear(year: number): void {
+  settings.goalsYear = year;
 }
 
 /** Test-only: resets settings to the defaults, optionally overridden. */

@@ -37,3 +37,24 @@ describe('keepUnplanned (spec 3.5/3.6 v9)', () => {
     expect(mockRows.keepUnplanned).toBe('1');
   });
 });
+
+describe('goalsYear (spec 3.8 v10)', () => {
+  it('is null until it is first set', () => {
+    expect(repo.getSettings().goalsYear).toBeNull();
+  });
+
+  it('reads a stored year back as a number', () => {
+    mockRows.goalsYear = '2026';
+    expect(repo.getSettings().goalsYear).toBe(2026);
+  });
+
+  it('treats an unreadable value as unset', () => {
+    mockRows.goalsYear = 'not a year';
+    expect(repo.getSettings().goalsYear).toBeNull();
+  });
+
+  it('setGoalsYear stores the year', () => {
+    repo.setGoalsYear(2027);
+    expect(mockRows.goalsYear).toBe('2027');
+  });
+});

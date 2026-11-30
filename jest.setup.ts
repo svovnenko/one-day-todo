@@ -110,3 +110,4 @@ jest.mock('react-native', () => {
 // __tests__/testUtils/fakeRepos.ts).
 jest.mock('@/db/tasksRepo');
 jest.mock('@/db/settingsRepo');
+jest.mock('@/db/goalsRepo');

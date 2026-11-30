@@ -10,6 +10,7 @@ export type Settings = {
   lastCompletedDate: string | null; // 'YYYY-MM-DD', null if never emptied Today by completing (spec 3.4/4 v6)
   appearance: Appearance; // 'system' | 'light' | 'dark', default 'system' (spec 3.6 v8)
   keepUnplanned: boolean; // default on; a missing stored value means on, so existing installs get v9 (spec 3.5)
+  goalsYear: number | null; // spec 3.8 v10: the last calendar year the goals were committed for; null until first set
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastCompletedDate: null,
   appearance: 'system',
   keepUnplanned: true,
+  goalsYear: null,
 };
 
 const VALID_APPEARANCES: Appearance[] = ['system', 'light', 'dark'];
@@ -31,7 +33,8 @@ type StoredKey =
   | 'lastCarryPromptDate'
   | 'lastCompletedDate'
   | 'appearance'
-  | 'keepUnplanned';
+  | 'keepUnplanned'
+  | 'goalsYear';
 
 function getRaw(key: StoredKey): string | null {
   const row = getDb().getFirstSync<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
@@ -60,6 +63,9 @@ export function getSettings(): Settings {
     : DEFAULT_SETTINGS.appearance;
   const keepUnplannedRaw = getRaw('keepUnplanned');
   const keepUnplanned = keepUnplannedRaw === null ? DEFAULT_SETTINGS.keepUnplanned : keepUnplannedRaw === '1';
+  const goalsYearRaw = getRaw('goalsYear');
+  const goalsYearParsed = goalsYearRaw === null ? NaN : Number.parseInt(goalsYearRaw, 10);
+  const goalsYear = Number.isInteger(goalsYearParsed) ? goalsYearParsed : DEFAULT_SETTINGS.goalsYear;
   return {
     planningTime,
     dayEndTime,
@@ -68,6 +74,7 @@ export function getSettings(): Settings {
     lastCompletedDate,
     appearance,
     keepUnplanned,
+    goalsYear,
   };
 }
 
@@ -97,4 +104,8 @@ export function setAppearance(appearance: Appearance): void {
 
 export function setKeepUnplanned(enabled: boolean): void {
   setRaw('keepUnplanned', enabled ? '1' : '0');
+}
+
+export function setGoalsYear(year: number): void {
+  setRaw('goalsYear', String(year));
 }

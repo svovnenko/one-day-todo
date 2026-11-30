@@ -4,10 +4,12 @@
 // module's types (Jest swaps the implementation, not the type), so the
 // mock-only __reset/__getAll helpers are accessed here through one
 // narrowly-scoped cast instead of scattering `as any` across every test.
-import * as tasksRepo from '@/db/tasksRepo';
+import * as goalsRepo from '@/db/goalsRepo';
 import * as settingsRepo from '@/db/settingsRepo';
-import type { Task } from '@/db/tasksRepo';
+import * as tasksRepo from '@/db/tasksRepo';
+import type { Goal } from '@/db/goalsRepo';
 import type { Settings } from '@/db/settingsRepo';
+import type { Task } from '@/db/tasksRepo';
 
 type TasksRepoMock = typeof tasksRepo & {
   __reset: () => void;
@@ -18,16 +20,33 @@ type SettingsRepoMock = typeof settingsRepo & {
   __reset: (overrides?: Partial<Settings>) => void;
 };
 
+type GoalsRepoMock = typeof goalsRepo & {
+  __reset: () => void;
+  __setSinceYear: (id: string, year: number) => void;
+};
+
 const tasksRepoMock = tasksRepo as TasksRepoMock;
 const settingsRepoMock = settingsRepo as SettingsRepoMock;
+const goalsRepoMock = goalsRepo as GoalsRepoMock;
 
-/** Empties both fake repos; call in `beforeEach` so tests don't leak state into each other. */
+/** Empties every fake repo; call in `beforeEach` so tests don't leak state into each other. */
 export function resetFakeRepos(settingsOverrides?: Partial<Settings>): void {
   tasksRepoMock.__reset();
   settingsRepoMock.__reset(settingsOverrides);
+  goalsRepoMock.__reset();
 }
 
 /** The fake tasks table's raw contents, for "gone from the repo" assertions. */
 export function getAllFakeTasks(): Task[] {
   return tasksRepoMock.__getAll();
+}
+
+/** The fake goals table, in order. */
+export function getAllFakeGoals(): Goal[] {
+  return goalsRepoMock.list();
+}
+
+/** Simulates a goal kept from an earlier year. */
+export function setFakeGoalSinceYear(id: string, year: number): void {
+  goalsRepoMock.__setSinceYear(id, year);
 }

@@ -54,6 +54,19 @@ export const darkColors: Colors = {
   disabledBackground: '#2C2C2E',
 };
 
+/**
+ * Spec 3.8 v10: the sun-faded goal palette, in default-pick order. A goal
+ * stores the hex itself. The same colours serve both themes: each is at
+ * least 7:1 against the dark background, so no dark-mode lift is needed.
+ */
+export const goalColors = [
+  { hex: '#7E9CBB', name: 'Dusty blue' },
+  { hex: '#CF9A82', name: 'Faded terracotta' },
+  { hex: '#9DB38F', name: 'Sage' },
+  { hex: '#D4BC85', name: 'Faded ochre' },
+  { hex: '#B0A3C6', name: 'Dusty lavender' },
+] as const;
+
 export const layout = {
   rowHeight: 38,
   screenPadding: 16,

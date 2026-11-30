@@ -1,7 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 const DB_NAME = 'one-day-todo.db';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 let db: SQLite.SQLiteDatabase | null = null;
 
@@ -28,8 +28,25 @@ function migrate(database: SQLite.SQLiteDatabase) {
     `);
   }
 
-  if (version < SCHEMA_VERSION) {
-    database.execSync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  // v2 (spec 3.8, year goals). One transaction with the version bump: if the
+  // app died between the ALTER and the bump, the next launch would re-run the
+  // ALTER and fail on the duplicate column.
+  if (version < 2) {
+    database.withTransactionSync(() => {
+      database.execSync(`
+        CREATE TABLE IF NOT EXISTS goals (
+          id          TEXT PRIMARY KEY,
+          name        TEXT NOT NULL,
+          why         TEXT NOT NULL DEFAULT '',
+          color       TEXT NOT NULL,
+          since_year  INTEGER NOT NULL,
+          position    INTEGER NOT NULL,
+          created_at  INTEGER NOT NULL
+        );
+        ALTER TABLE tasks ADD COLUMN goal_id TEXT NULL;
+      `);
+      database.execSync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    });
   }
 }
 

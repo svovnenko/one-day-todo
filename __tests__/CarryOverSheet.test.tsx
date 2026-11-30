@@ -13,6 +13,7 @@ function makeTask(overrides: Partial<Task>): Task {
     position: 0,
     carryCount: 0,
     createdAt: 0,
+    goalId: null,
     ...overrides,
   };
 }
