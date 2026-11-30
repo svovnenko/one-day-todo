@@ -65,6 +65,18 @@ describe('reconcileTaskList', () => {
     expect(result[0]).toBe(movedA);
   });
 
+  it('uses the fresh object when only the goal link changed (spec 3.8: the dot must update)', () => {
+    const linked = makeTask({ id: 'a', goalId: 'g1' });
+    const other = makeTask({ id: 'b', position: 2 });
+    const next = [makeTask({ id: 'a', goalId: null }), makeTask({ id: 'b', position: 2 })];
+
+    const result = reconcileTaskList([linked, other], next);
+
+    expect(result[0]).not.toBe(linked);
+    expect(result[0].goalId).toBeNull();
+    expect(result[1]).toBe(other);
+  });
+
   it('a brand-new task (added) is included as-is, previous tasks still reused', () => {
     const taskA = makeTask({ id: 'a' });
     const previous = [taskA];

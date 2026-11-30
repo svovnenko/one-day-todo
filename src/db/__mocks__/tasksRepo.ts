@@ -57,6 +57,11 @@ export function setCarryCount(id: string, carryCount: number): void {
   if (task) task.carryCount = carryCount;
 }
 
+export function setGoalId(id: string, goalId: string | null): void {
+  const task = tasks.find((t) => t.id === id);
+  if (task) task.goalId = goalId;
+}
+
 export function purgeBefore(dayKey: string): number {
   const before = tasks.length;
   tasks = tasks.filter((t) => t.day >= dayKey);

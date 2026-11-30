@@ -71,6 +71,8 @@ function loadTasksRepo(): TasksRepo {
  * is skipped as a safety net (spec 3.4 v5). A same-text match in `toDay`
  * absorbs the move instead of duplicating (its carry count becomes
  * max(existing, moved + 1)); the moved-from row is dropped (spec 3.4).
+ * A moved row keeps its goal link (it's the same row); on a merge the
+ * existing task takes the link only if it has none of its own (spec 3.8).
  */
 function moveOne(tasksRepo: TasksRepo, task: Task, toDay: string): void {
   if (isBlockedFromMoving(task)) return;
@@ -78,6 +80,7 @@ function moveOne(tasksRepo: TasksRepo, task: Task, toDay: string): void {
   const existing = tasksRepo.findByDayAndText(toDay, task.text);
   if (existing) {
     tasksRepo.setCarryCount(existing.id, Math.max(existing.carryCount, movedCarryCount));
+    if (existing.goalId === null && task.goalId !== null) tasksRepo.setGoalId(existing.id, task.goalId);
     tasksRepo.remove(task.id);
   } else {
     tasksRepo.moveToDay(task.id, toDay, movedCarryCount);

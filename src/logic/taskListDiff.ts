@@ -2,11 +2,18 @@ import type { Task } from '@/db/tasksRepo';
 
 /**
  * True when two rows carry the same visible data (id, text, position,
- * carryCount). `day`/`createdAt` are excluded -- `day` only changes
- * together with position/carryCount, and createdAt never changes.
+ * carryCount, goalId -- a cleared or copied link must re-render the dot).
+ * `day`/`createdAt` are excluded -- `day` only changes together with
+ * position/carryCount, and createdAt never changes.
  */
 function sameTaskData(a: Task, b: Task): boolean {
-  return a.id === b.id && a.text === b.text && a.position === b.position && a.carryCount === b.carryCount;
+  return (
+    a.id === b.id &&
+    a.text === b.text &&
+    a.position === b.position &&
+    a.carryCount === b.carryCount &&
+    a.goalId === b.goalId
+  );
 }
 
 /**

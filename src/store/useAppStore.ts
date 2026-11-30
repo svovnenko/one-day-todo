@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import * as goalsRepo from '@/db/goalsRepo';
 import * as settingsRepo from '@/db/settingsRepo';
 import * as tasksRepo from '@/db/tasksRepo';
 import { movableTaskCount, moveCatchUpToToday, moveTasks, shouldShowCarryPrompt } from '@/logic/carryOver';
@@ -48,9 +49,13 @@ type AppState = {
   /** Like carryPromptDue: raised on every app open (rollover), revealed by the screen once focused + active. */
   catchUpDue: boolean;
   catchUpSheetVisible: boolean;
+  /** Spec 3.8 v10: the year goals, by position. Tasks link to them by id. */
+  goals: goalsRepo.Goal[];
 
   init: () => void;
   refreshTasks: () => void;
+  /** Done / Let it go: removes the goal, clears its link from every task, and refreshes every list so the dots go at once. */
+  removeGoal: (goalId: string) => void;
   /** In day mode, 'tomorrow' redirects to today (spec 3.1). Returns false if the target list is already full (spec 3.2 v5) -- a safety net; the caller should have already checked. */
   addTask: (view: View, text: string) => boolean;
   /** Adds to the pending batch and restarts its UNDO_WINDOW_MS timer (spec 3.2) -- doesn't commit what was already pending. Called at the swipe threshold so Undo appears immediately. */
@@ -116,6 +121,15 @@ export const useAppStore = create<AppState>((set, get) => {
   // `raiseCatchUp` is false for a settings change: that isn't an app open, so
   // it must not re-pop a catch-up sheet the user already dismissed (spec 3.5 v9).
   // Never raised while the sheet is already up, or it would reappear on close.
+  // Spec 3.8: after a goal is removed (its links already cleared in SQLite),
+  // re-read the goals and every task list -- Today and Tomorrow (which also
+  // hold any task in a pending Undo batch until it commits) and catch-up --
+  // so no dot outlives its goal.
+  function refreshAfterGoalChange() {
+    set({ goals: goalsRepo.list(), catchUpTasks: tasksRepo.listBefore(get().todayDay) });
+    get().refreshTasks();
+  }
+
   function rollover(raiseCatchUp: boolean) {
     get().commitPendingBatch(); // spec 3.5: commit the pending batch before purging
     const { settings } = get();
@@ -161,6 +175,7 @@ export const useAppStore = create<AppState>((set, get) => {
     catchUpTasks: [],
     catchUpDue: false,
     catchUpSheetVisible: false,
+    goals: [],
 
     init: () => {
       let settings = settingsRepo.getSettings();
@@ -176,7 +191,7 @@ export const useAppStore = create<AppState>((set, get) => {
         settings = { ...settings, planningTime: settingsRepo.DEFAULT_SETTINGS.planningTime };
       }
 
-      set({ settings });
+      set({ settings, goals: goalsRepo.list() });
       get().runRollover();
       set({ isReady: true });
       // Best-effort: no reminder just means no "Plan tomorrow" notification, not a broken app.
@@ -190,6 +205,11 @@ export const useAppStore = create<AppState>((set, get) => {
         todayTasks: reconcileTaskList(todayTasks, tasksRepo.listByDay(todayDay)),
         tomorrowTasks: reconcileTaskList(tomorrowTasks, tasksRepo.listByDay(tomorrowDay)),
       });
+    },
+
+    removeGoal: (goalId) => {
+      goalsRepo.remove(goalId);
+      refreshAfterGoalChange();
     },
 
     addTask: (view, text) => {

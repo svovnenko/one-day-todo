@@ -101,6 +101,10 @@ export function setCarryCount(id: string, carryCount: number): void {
   getDb().runSync('UPDATE tasks SET carry_count = ? WHERE id = ?', carryCount, id);
 }
 
+export function setGoalId(id: string, goalId: string | null): void {
+  getDb().runSync('UPDATE tasks SET goal_id = ? WHERE id = ?', goalId, id);
+}
+
 /** Deletes every task whose day is strictly before `dayKey`. Returns the count removed. */
 export function purgeBefore(dayKey: string): number {
   const result = getDb().runSync('DELETE FROM tasks WHERE day < ?', dayKey);
