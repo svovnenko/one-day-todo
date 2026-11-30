@@ -62,6 +62,11 @@ export default function HomeScreen() {
   const hideCatchUpSheet = useAppStore((s) => s.hideCatchUpSheet);
   const keepCatchUpTasks = useAppStore((s) => s.keepCatchUpTasks);
   const letCatchUpTasksGo = useAppStore((s) => s.letCatchUpTasksGo);
+  const goals = useAppStore((s) => s.goals);
+  const newYearSheetVisible = useAppStore((s) => s.newYearSheetVisible);
+  const hideNewYearSheet = useAppStore((s) => s.hideNewYearSheet);
+  const keepGoalsForYear = useAppStore((s) => s.keepGoalsForYear);
+  const letGoalsGo = useAppStore((s) => s.letGoalsGo);
 
   const router = useRouter();
   const listRef = useRef<FlatList<Task>>(null);
@@ -153,6 +158,26 @@ export default function HomeScreen() {
       hideCatchUpSheet();
     }
   }, [letCatchUpTasksGo, hideCatchUpSheet]);
+
+  // And for the new-year sheet (spec 3.8 v10).
+  const handleKeepGoals = useCallback(
+    (goalIds: string[]) => {
+      try {
+        keepGoalsForYear(goalIds);
+      } finally {
+        hideNewYearSheet();
+      }
+    },
+    [keepGoalsForYear, hideNewYearSheet]
+  );
+
+  const handleLetGoalsGo = useCallback(() => {
+    try {
+      letGoalsGo();
+    } finally {
+      hideNewYearSheet();
+    }
+  }, [letGoalsGo, hideNewYearSheet]);
 
   // Stable unless todayTasks/completion change -- so CarryOverSheet can tell a new list from an unrelated re-render.
   const todayUnfinishedTasks = useMemo(() => excludeCompleting(todayTasks, completion), [todayTasks, completion]);
@@ -270,6 +295,14 @@ export default function HomeScreen() {
         onMove={handleKeepCatchUpTasks}
         onSkip={handleLetCatchUpTasksGo}
         onDismiss={hideCatchUpSheet}
+      />
+      <CarryOverSheet
+        mode="newYear"
+        visible={newYearSheetVisible}
+        goals={goals}
+        onMove={handleKeepGoals}
+        onSkip={handleLetGoalsGo}
+        onDismiss={hideNewYearSheet}
       />
     </SafeAreaView>
   );

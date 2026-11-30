@@ -51,6 +51,9 @@ type AppState = {
   catchUpSheetVisible: boolean;
   /** Spec 3.8 v10: the year goals, by position. Tasks link to them by id. */
   goals: goalsRepo.Goal[];
+  /** Spec 3.8 v10: the logical year moved past goalsYear with goals in place. Revealed like catchUpDue, after it. */
+  newYearDue: boolean;
+  newYearSheetVisible: boolean;
 
   init: () => void;
   refreshTasks: () => void;
@@ -90,6 +93,12 @@ type AppState = {
   keepCatchUpTasks: (taskIds: string[]) => void;
   /** Let them go: deletes every catch-up task. */
   letCatchUpTasksGo: () => void;
+  /** New-year backdrop tap: closes only, changes nothing -- the sheet returns on the next app open. */
+  hideNewYearSheet: () => void;
+  /** Keep N: the selected goals carry into this year; the others are removed with their task links. Records goalsYear. */
+  keepGoalsForYear: (goalIds: string[]) => void;
+  /** Let them go: removes every goal with its task links. Records goalsYear. */
+  letGoalsGo: () => void;
   /** Persists any given schedule fields, recomputes mode/day keys, and reschedules the reminder (spec 3.6). */
   updateSchedule: (
     partial: Partial<Pick<settingsRepo.Settings, 'planningTime' | 'dayEndTime' | 'reminderEnabled' | 'keepUnplanned'>>
@@ -131,24 +140,51 @@ export const useAppStore = create<AppState>((set, get) => {
     get().refreshTasks();
   });
 
-  // `raiseCatchUp` is false for a settings change: that isn't an app open, so
-  // it must not re-pop a catch-up sheet the user already dismissed (spec 3.5 v9).
-  // Never raised while the sheet is already up, or it would reappear on close.
-  // Spec 3.8: after a goal is removed (its links already cleared in SQLite),
-  // re-read the goals and every task list -- Today and Tomorrow (which also
-  // hold any task in a pending Undo batch until it commits) and catch-up --
-  // so no dot outlives its goal.
   // The calendar year of the LOGICAL today (spec 3.8: years follow the logical date, like everything else).
   function currentYear(): number {
     const { todayDay } = get();
     return todayDay ? Number(todayDay.slice(0, 4)) : new Date().getFullYear();
   }
 
+  // Spec 3.8: after a goal is removed (its links already cleared in SQLite),
+  // re-read the goals and every task list -- Today and Tomorrow (which also
+  // hold any task in a pending Undo batch until it commits) and catch-up --
+  // so no dot outlives its goal.
   function refreshAfterGoalChange() {
     set({ goals: goalsRepo.list(), catchUpTasks: tasksRepo.listBefore(get().todayDay) });
     get().refreshTasks();
   }
 
+  function recordGoalsYear(year: number) {
+    settingsRepo.setGoalsYear(year);
+    set({ settings: { ...get().settings, goalsYear: year } });
+  }
+
+  // Spec 3.8 v10: once the logical year passes goalsYear, goals are re-committed
+  // on the new-year sheet; with no goals (or on the very first run) the year is
+  // just recorded. Raised, like the catch-up sheet, only on an app open.
+  function checkNewYear(raise: boolean) {
+    const year = currentYear();
+    const { settings, goals, newYearDue, newYearSheetVisible } = get();
+    if (settings.goalsYear !== null && year <= settings.goalsYear) return;
+    if (settings.goalsYear === null || goals.length === 0) {
+      recordGoalsYear(year);
+      return;
+    }
+    if (raise && !newYearDue && !newYearSheetVisible) set({ newYearDue: true });
+  }
+
+  // Closes the new-year sheet after Keep N / Let them go; the evening sheet may follow.
+  function finishNewYear() {
+    recordGoalsYear(currentYear());
+    refreshAfterGoalChange();
+    set({ newYearSheetVisible: false, newYearDue: false });
+    get().evaluateCarryPrompt();
+  }
+
+  // `raiseCatchUp` is false for a settings change: that isn't an app open, so
+  // it must not re-pop a catch-up sheet the user already dismissed (spec 3.5 v9).
+  // Never raised while the sheet is already up, or it would reappear on close.
   function rollover(raiseCatchUp: boolean) {
     get().commitPendingBatch(); // spec 3.5: commit the pending batch before purging
     const { settings } = get();
@@ -174,6 +210,7 @@ export const useAppStore = create<AppState>((set, get) => {
       catchUpDue: catchUpTasks.length > 0 && (catchUpDue || (raiseCatchUp && !catchUpSheetVisible)),
       catchUpSheetVisible: catchUpTasks.length > 0 && catchUpSheetVisible,
     });
+    checkNewYear(raiseCatchUp);
     get().evaluateCarryPrompt();
   }
 
@@ -195,6 +232,8 @@ export const useAppStore = create<AppState>((set, get) => {
     catchUpDue: false,
     catchUpSheetVisible: false,
     goals: [],
+    newYearDue: false,
+    newYearSheetVisible: false,
 
     init: () => {
       let settings = settingsRepo.getSettings();
@@ -231,8 +270,8 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!clean.name || get().goals.length >= MAX_GOALS) return false;
       const year = currentYear();
       goalsRepo.add(clean, year);
-      settingsRepo.setGoalsYear(year); // spec 3.8: goalsYear is set when goals are added
-      set({ goals: goalsRepo.list(), settings: { ...get().settings, goalsYear: year } });
+      recordGoalsYear(year); // spec 3.8: goalsYear is set when goals are added
+      set({ goals: goalsRepo.list() });
       return true;
     },
 
@@ -312,11 +351,17 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     showCarrySheetIfDue: () => {
-      const { carrySheetVisible, catchUpSheetVisible, catchUpDue, catchUpTasks, carryPromptDue } = get();
-      if (carrySheetVisible || catchUpSheetVisible) return; // one sheet at a time
-      // Spec 3.5 v9: catch-up first; the evening sheet follows once it closes.
+      const { carrySheetVisible, catchUpSheetVisible, newYearSheetVisible } = get();
+      if (carrySheetVisible || catchUpSheetVisible || newYearSheetVisible) return; // one sheet at a time
+      const { catchUpDue, catchUpTasks, newYearDue, goals, carryPromptDue } = get();
+      // Spec 3.5 v9 / 3.8 v10: catch-up first, then the new year; the evening
+      // sheet follows once those close.
       if (catchUpDue && catchUpTasks.length > 0) {
         set({ catchUpDue: false, catchUpSheetVisible: true });
+        return;
+      }
+      if (newYearDue && goals.length > 0) {
+        set({ newYearDue: false, newYearSheetVisible: true });
         return;
       }
       if (carryPromptDue) set({ carryPromptDue: false, carrySheetVisible: true });
@@ -368,6 +413,21 @@ export const useAppStore = create<AppState>((set, get) => {
       tasksRepo.purgeBefore(todayDay);
       set({ catchUpSheetVisible: false, catchUpDue: false, catchUpTasks: tasksRepo.listBefore(todayDay) });
       get().evaluateCarryPrompt();
+    },
+
+    hideNewYearSheet: () => {
+      set({ newYearSheetVisible: false });
+      get().evaluateCarryPrompt();
+    },
+
+    keepGoalsForYear: (goalIds) => {
+      goalsRepo.keepForYear(goalIds);
+      finishNewYear();
+    },
+
+    letGoalsGo: () => {
+      goalsRepo.keepForYear([]);
+      finishNewYear();
     },
 
     updateSchedule: (partial) => {
