@@ -1,10 +1,13 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GoalDot } from '@/components/GoalDot';
 import { useTheme } from '@/hooks/useTheme';
 import { ALLOWED_DAY_END_TIMES, formatHHMM, isValidPlanningTime, parseHHMM } from '@/logic/dates';
+import { MAX_GOALS } from '@/logic/limits';
 import type { Appearance } from '@/logic/theme';
 import { useAppStore } from '@/store/useAppStore';
 import { type Colors, layout } from '@/theme';
@@ -32,6 +35,8 @@ export default function SettingsScreen() {
   const settings = useAppStore((s) => s.settings);
   const updateSchedule = useAppStore((s) => s.updateSchedule);
   const updateAppearance = useAppStore((s) => s.updateAppearance);
+  const goals = useAppStore((s) => s.goals);
+  const router = useRouter();
   const catchUpCount = useAppStore((s) => s.catchUpTasks.length);
 
   /**
@@ -77,6 +82,28 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.sectionTitle}>Goals</Text>
+        <Pressable
+          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          onPress={() => router.push('/settings/goals')}
+          accessibilityRole="button"
+          accessibilityLabel={`Goals, ${goals.length} of ${MAX_GOALS}`}
+        >
+          <View style={styles.goalsRowLabel}>
+            {goals.length > 0 ? (
+              <View style={styles.goalDots}>
+                {goals.map((goal) => (
+                  <GoalDot key={goal.id} color={goal.color} />
+                ))}
+              </View>
+            ) : null}
+            <Text style={styles.rowLabel}>Goals</Text>
+          </View>
+          <Text style={styles.rowValue}>
+            {goals.length} of {MAX_GOALS} ›
+          </Text>
+        </Pressable>
+
         <Text style={styles.sectionTitle}>Schedule</Text>
         <View style={styles.group}>
           <View style={styles.row}>
@@ -207,6 +234,9 @@ function makeStyles(colors: Colors) {
     },
     rowLabel: { fontSize: 17, color: colors.text },
     rowValue: { fontSize: 17, color: colors.muted },
+    rowPressed: { opacity: 0.5 },
+    goalsRowLabel: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    goalDots: { flexDirection: 'row', gap: 4 },
     divider: { height: 1, backgroundColor: colors.border, marginLeft: layout.screenPadding },
     caption: { fontSize: 13, color: colors.muted, paddingHorizontal: layout.screenPadding, paddingBottom: 8 },
     dayEndBlock: {

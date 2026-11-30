@@ -2,11 +2,14 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import SettingsScreen from '../app/settings';
+import SettingsScreen from '../app/settings/index';
 import * as settingsRepo from '@/db/settingsRepo';
 import * as tasksRepo from '@/db/tasksRepo';
 import { useAppStore } from '@/store/useAppStore';
 import { getAllFakeTasks, resetFakeRepos } from './testUtils/fakeRepos';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
 
 function renderSettings() {
   return render(

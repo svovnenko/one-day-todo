@@ -8,7 +8,7 @@ import { batchCompletesToday } from '@/logic/completion';
 import { CompletionBatch, type CompletionState } from '@/logic/completionBatch';
 import { isValidDayEnd, isValidPlanningTime } from '@/logic/dates';
 import { logDevError } from '@/logic/devError';
-import { freeSlots, isListFull, MAX_TASK_LENGTH } from '@/logic/limits';
+import { freeSlots, isListFull, MAX_GOAL_NAME, MAX_GOAL_WHY, MAX_GOALS, MAX_TASK_LENGTH } from '@/logic/limits';
 import { applyReminderSchedule } from '@/logic/notifications';
 import { planPurge, planRollover } from '@/logic/rollover';
 import { reconcileTaskList } from '@/logic/taskListDiff';
@@ -56,6 +56,10 @@ type AppState = {
   refreshTasks: () => void;
   /** Done / Let it go: removes the goal, clears its link from every task, and refreshes every list so the dots go at once. */
   removeGoal: (goalId: string) => void;
+  /** Settings -> Goals -> Add. Returns false (adds nothing) at MAX_GOALS or with an empty name. Records goalsYear. */
+  addGoal: (input: goalsRepo.GoalInput) => boolean;
+  /** Edits name, why and colour; every dot reads the goal through its id, so they all update at once. False for an empty name. */
+  updateGoal: (goalId: string, input: goalsRepo.GoalInput) => boolean;
   /** In day mode, 'tomorrow' redirects to today (spec 3.1). Returns false if the target list is already full (spec 3.2 v5) -- a safety net; the caller should have already checked. */
   addTask: (view: View, text: string, goalId?: string | null) => boolean;
   /** Adds to the pending batch and restarts its UNDO_WINDOW_MS timer (spec 3.2) -- doesn't commit what was already pending. Called at the swipe threshold so Undo appears immediately. */
@@ -99,6 +103,15 @@ function sanitizeTaskText(raw: string): string {
   return raw.replace(/\r?\n/g, ' ').trim().slice(0, MAX_TASK_LENGTH);
 }
 
+/** Spec 3.8: name 1-16 and why 0-40 characters, each on one line. */
+function sanitizeGoalInput(input: goalsRepo.GoalInput): goalsRepo.GoalInput {
+  return {
+    name: input.name.replace(/\s+/g, ' ').trim().slice(0, MAX_GOAL_NAME),
+    why: input.why.replace(/\s+/g, ' ').trim().slice(0, MAX_GOAL_WHY),
+    color: input.color,
+  };
+}
+
 export const useAppStore = create<AppState>((set, get) => {
   // Owns the batch's timer + per-task state (src/logic/completionBatch.ts); onCommit deletes from SQLite and syncs the store.
   const completionBatch = new CompletionBatch<tasksRepo.Task>(UNDO_WINDOW_MS, (tasks) => {
@@ -125,6 +138,12 @@ export const useAppStore = create<AppState>((set, get) => {
   // re-read the goals and every task list -- Today and Tomorrow (which also
   // hold any task in a pending Undo batch until it commits) and catch-up --
   // so no dot outlives its goal.
+  // The calendar year of the LOGICAL today (spec 3.8: years follow the logical date, like everything else).
+  function currentYear(): number {
+    const { todayDay } = get();
+    return todayDay ? Number(todayDay.slice(0, 4)) : new Date().getFullYear();
+  }
+
   function refreshAfterGoalChange() {
     set({ goals: goalsRepo.list(), catchUpTasks: tasksRepo.listBefore(get().todayDay) });
     get().refreshTasks();
@@ -205,6 +224,24 @@ export const useAppStore = create<AppState>((set, get) => {
         todayTasks: reconcileTaskList(todayTasks, tasksRepo.listByDay(todayDay)),
         tomorrowTasks: reconcileTaskList(tomorrowTasks, tasksRepo.listByDay(tomorrowDay)),
       });
+    },
+
+    addGoal: (input) => {
+      const clean = sanitizeGoalInput(input);
+      if (!clean.name || get().goals.length >= MAX_GOALS) return false;
+      const year = currentYear();
+      goalsRepo.add(clean, year);
+      settingsRepo.setGoalsYear(year); // spec 3.8: goalsYear is set when goals are added
+      set({ goals: goalsRepo.list(), settings: { ...get().settings, goalsYear: year } });
+      return true;
+    },
+
+    updateGoal: (goalId, input) => {
+      const clean = sanitizeGoalInput(input);
+      if (!clean.name) return false;
+      goalsRepo.update(goalId, clean);
+      set({ goals: goalsRepo.list() });
+      return true;
     },
 
     removeGoal: (goalId) => {
