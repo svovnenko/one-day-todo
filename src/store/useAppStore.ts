@@ -57,7 +57,7 @@ type AppState = {
   /** Done / Let it go: removes the goal, clears its link from every task, and refreshes every list so the dots go at once. */
   removeGoal: (goalId: string) => void;
   /** In day mode, 'tomorrow' redirects to today (spec 3.1). Returns false if the target list is already full (spec 3.2 v5) -- a safety net; the caller should have already checked. */
-  addTask: (view: View, text: string) => boolean;
+  addTask: (view: View, text: string, goalId?: string | null) => boolean;
   /** Adds to the pending batch and restarts its UNDO_WINDOW_MS timer (spec 3.2) -- doesn't commit what was already pending. Called at the swipe threshold so Undo appears immediately. */
   beginComplete: (task: tasksRepo.Task) => void;
   /** The row's completion animation finished -- marks it 'hidden' so visibleTasks drops it. No-op if Undo already restored it. */
@@ -212,14 +212,14 @@ export const useAppStore = create<AppState>((set, get) => {
       refreshAfterGoalChange();
     },
 
-    addTask: (view, text) => {
+    addTask: (view, text, goalId = null) => {
       const trimmed = sanitizeTaskText(text);
       if (!trimmed) return false;
       const { todayDay, tomorrowDay, mode, todayTasks, tomorrowTasks } = get();
       const effectiveView = resolveView(view, mode);
       const isToday = effectiveView === 'today';
       if (isListFull(isToday ? todayTasks.length : tomorrowTasks.length)) return false;
-      tasksRepo.add(isToday ? todayDay : tomorrowDay, trimmed);
+      tasksRepo.add(isToday ? todayDay : tomorrowDay, trimmed, goalId);
       get().refreshTasks();
       return true;
     },

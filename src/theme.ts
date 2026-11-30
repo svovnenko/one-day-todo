@@ -19,6 +19,8 @@ export type Colors = {
   shadowOpacity: number;
   /** Disabled `Move` button background (spec v8.1) -- a dedicated token, not a dimmer `faint`, so it reads as clearly inert. */
   disabledBackground: string;
+  /** Outline of an unselected goal chip in the input bar (spec 3.8 v10); a selected chip is filled with `text`. */
+  chipBorder: string;
 };
 
 export const lightColors: Colors = {
@@ -35,6 +37,7 @@ export const lightColors: Colors = {
   pillRing: '#FFFFFF',
   shadowOpacity: 0.15,
   disabledBackground: '#E5E5EA',
+  chipBorder: '#D1D1D6',
 };
 
 /** Spec 4 v8: true-black dark palette. */
@@ -52,6 +55,7 @@ export const darkColors: Colors = {
   pillRing: '#000000',
   shadowOpacity: 0,
   disabledBackground: '#2C2C2E',
+  chipBorder: '#48484A',
 };
 
 /**

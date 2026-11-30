@@ -21,7 +21,7 @@ export function useInputSession(flagScrollToEnd: () => void) {
   const isCurrentListFull = isListFull(selectedView === 'today' ? todayTasks.length : tomorrowTasks.length);
 
   const attemptAdd = useCallback(
-    (text: string): boolean => {
+    (text: string, goalId: string | null): boolean => {
       const view = useAppStore.getState().selectedView;
       const countBefore =
         view === 'today' ? useAppStore.getState().todayTasks.length : useAppStore.getState().tomorrowTasks.length;
@@ -29,7 +29,7 @@ export function useInputSession(flagScrollToEnd: () => void) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); // best-effort, never user-visible
         return false;
       }
-      if (!addTask(view, text)) {
+      if (!addTask(view, text, goalId)) {
         // safety net -- the store refused despite the pre-check above
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); // best-effort, never user-visible
         return false;
@@ -44,8 +44,8 @@ export function useInputSession(flagScrollToEnd: () => void) {
 
   /** Return, from InputBar: add, and close the bar if that just filled the list. */
   const handleAdd = useCallback(
-    (text: string) => {
-      if (!attemptAdd(text)) {
+    (text: string, goalId: string | null) => {
+      if (!attemptAdd(text, goalId)) {
         Keyboard.dismiss();
         setInputVisible(false);
       }
@@ -55,8 +55,8 @@ export function useInputSession(flagScrollToEnd: () => void) {
 
   /** InputBar's keyboard hid: save a non-empty draft (unless the list is full), then close. */
   const handleInputClose = useCallback(
-    (text: string) => {
-      if (text.trim().length > 0) attemptAdd(text);
+    (text: string, goalId: string | null) => {
+      if (text.trim().length > 0) attemptAdd(text, goalId);
       Keyboard.dismiss(); // formality -- it's normally already hidden, since that's what triggered this
       setInputVisible(false);
     },
