@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Goal } from '@/db/goalsRepo';
+import type { Goal, GoalInput } from '@/db/goalsRepo';
 import { useTheme } from '@/hooks/useTheme';
 import { MAX_GOAL_NAME, MAX_GOAL_WHY } from '@/logic/limits';
 import { useAppStore } from '@/store/useAppStore';
@@ -34,33 +34,51 @@ export default function GoalScreen() {
   const isEdit = id !== undefined;
   const year = todayDay ? Number(todayDay.slice(0, 4)) : new Date().getFullYear();
 
-  const [name, setName] = useState(goal?.name ?? '');
-  const [why, setWhy] = useState(goal?.why ?? '');
-  const [color, setColor] = useState(() => goal?.color ?? firstUnusedColor(goals));
+  // Only the fields the user changed (TASK_16 #3). Every other field shows
+  // the stored goal as it is NOW, never a copy taken at mount -- a copy taken
+  // before the goal was available showed add-mode defaults (the first unused
+  // colour), which saving on leave could then write over the real colour.
+  const [edits, setEdits] = useState<Partial<GoalInput>>({});
   const [touched, setTouched] = useState(false);
+  const [editsFor, setEditsFor] = useState(id);
+  if (editsFor !== id) {
+    // A different goal in the same screen instance: start from its stored values.
+    setEditsFor(id);
+    setEdits({});
+    setTouched(false);
+  }
+  // Add mode only: spec 3.8, the first colour no other goal uses.
+  const [addColor] = useState(() => firstUnusedColor(goals));
+  const name = edits.name ?? goal?.name ?? '';
+  const why = edits.why ?? goal?.why ?? '';
+  const color = edits.color ?? goal?.color ?? addColor;
   const nameInvalid = touched && name.trim() === '';
 
-  // What the save-on-leave cleanup reads: the latest edits, plus a flag
-  // Done / Let it go set so leaving afterwards doesn't write the goal back.
-  const pendingRef = useRef({ name: '', why: '', color: '', removed: false });
+  // What the save-on-leave cleanup reads: the edits, plus a flag Done /
+  // Let it go set so leaving afterwards doesn't write the goal back.
+  const pendingRef = useRef<{ edits: Partial<GoalInput>; removed: boolean }>({ edits: {}, removed: false });
   useEffect(() => {
-    const pending = pendingRef.current;
-    pending.name = name;
-    pending.why = why;
-    pending.color = color;
-  }, [name, why, color]);
+    pendingRef.current.edits = edits;
+  }, [edits]);
 
   // Edits save when the screen goes away -- back, swipe back, or dismissing
-  // the whole modal all unmount it.
+  // the whole modal all unmount it. Only changed fields are written; the
+  // rest come from the stored goal.
   useEffect(() => {
     if (!isEdit || id === undefined) return;
     const pending = pendingRef.current; // the same object for the screen's whole life
     return () => {
-      if (pending.removed || pending.name.trim() === '') return; // an empty name is never saved
+      if (pending.removed) return;
       const saved = useAppStore.getState().goals.find((g) => g.id === id);
       if (!saved) return;
-      if (saved.name === pending.name && saved.why === pending.why && saved.color === pending.color) return;
-      useAppStore.getState().updateGoal(id, { name: pending.name, why: pending.why, color: pending.color });
+      const next = {
+        name: pending.edits.name ?? saved.name,
+        why: pending.edits.why ?? saved.why,
+        color: pending.edits.color ?? saved.color,
+      };
+      if (next.name.trim() === '') return; // an empty name is never saved
+      if (next.name === saved.name && next.why === saved.why && next.color === saved.color) return;
+      useAppStore.getState().updateGoal(id, next);
     };
   }, [isEdit, id]);
 
@@ -102,7 +120,7 @@ export default function GoalScreen() {
               style={styles.nameInput}
               value={name}
               onChangeText={(text) => {
-                setName(text);
+                setEdits((prev) => ({ ...prev, name: text }));
                 setTouched(true);
               }}
               maxLength={MAX_GOAL_NAME}
@@ -123,7 +141,7 @@ export default function GoalScreen() {
               autoCapitalize="none"
               style={styles.whyInput}
               value={why}
-              onChangeText={setWhy}
+              onChangeText={(text) => setEdits((prev) => ({ ...prev, why: text }))}
               maxLength={MAX_GOAL_WHY}
               placeholder="optional"
               placeholderTextColor={colors.faint}
@@ -139,7 +157,7 @@ export default function GoalScreen() {
               return (
                 <Pressable
                   key={c.hex}
-                  onPress={() => setColor(c.hex)}
+                  onPress={() => setEdits((prev) => ({ ...prev, color: c.hex }))}
                   accessibilityRole="button"
                   accessibilityLabel={c.name}
                   accessibilityState={{ selected }}

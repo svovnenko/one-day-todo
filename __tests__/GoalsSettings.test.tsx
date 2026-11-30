@@ -199,6 +199,47 @@ describe('the goal screen: editing', () => {
     expect(useAppStore.getState().goals[0].color).toBe(SAGE);
   });
 
+  it('opens with the stored colour selected; going back leaves it everywhere (TASK_16 #3)', async () => {
+    const [ololo] = seed({ name: 'Marathon', color: BLUE }, { name: 'Ololo', color: SAGE }).slice(1);
+    mockParams = { id: ololo.id };
+    const screen = await wrap(<GoalScreen />);
+
+    expect(screen.getByLabelText('Sage').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByLabelText('Faded terracotta').props.accessibilityState.selected).toBe(false);
+    expect(screen.getByLabelText('Dusty blue').props.accessibilityState.selected).toBe(false);
+    await act(async () => screen.unmount());
+
+    expect(getAllFakeGoals().find((g) => g.id === ololo.id)?.color).toBe(SAGE);
+    expect(useAppStore.getState().goals.find((g) => g.id === ololo.id)?.color).toBe(SAGE);
+  });
+
+  it('a goal that loads after the screen mounts still shows (and keeps) its own values', async () => {
+    const ololo = goalsRepo.add({ name: 'Ololo', why: 'because', color: SAGE }, 2026);
+    useAppStore.setState({ goals: [] }); // not loaded yet when the screen first renders
+    mockParams = { id: ololo.id };
+    const screen = await wrap(<GoalScreen />);
+
+    await act(async () => useAppStore.getState().init());
+
+    expect(screen.getByLabelText('Name').props.value).toBe('Ololo');
+    expect(screen.getByLabelText('Why').props.value).toBe('because');
+    expect(screen.getByLabelText('Sage').props.accessibilityState.selected).toBe(true);
+    await act(async () => screen.unmount());
+    expect(getAllFakeGoals().map((g) => [g.name, g.why, g.color])).toEqual([['Ololo', 'because', SAGE]]);
+  });
+
+  it('only changed fields are written: editing the why keeps the stored colour', async () => {
+    const [ololo] = seed({ name: 'Ololo', why: '', color: SAGE });
+    mockParams = { id: ololo.id };
+    const screen = await wrap(<GoalScreen />);
+
+    await fireEvent.changeText(screen.getByLabelText('Why'), 'for fun');
+    useAppStore.getState().updateGoal(ololo.id, { name: 'Ololo', why: '', color: TERRACOTTA }); // changed elsewhere meanwhile
+    await act(async () => screen.unmount());
+
+    expect(getAllFakeGoals().map((g) => [g.why, g.color])).toEqual([['for fun', TERRACOTTA]]);
+  });
+
   it('an emptied name is shown invalid and not saved', async () => {
     const [marathon] = seed({ name: 'Marathon' });
     mockParams = { id: marathon.id };
