@@ -98,6 +98,7 @@ export default function GoalScreen() {
           <View style={[styles.inputRow, nameInvalid && styles.inputRowInvalid]}>
             <TextInput
               accessibilityLabel="Name"
+              autoCapitalize="none"
               style={styles.nameInput}
               value={name}
               onChangeText={(text) => {
@@ -119,6 +120,7 @@ export default function GoalScreen() {
           <View style={styles.inputRow}>
             <TextInput
               accessibilityLabel="Why"
+              autoCapitalize="none"
               style={styles.whyInput}
               value={why}
               onChangeText={setWhy}

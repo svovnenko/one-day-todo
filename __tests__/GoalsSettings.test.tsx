@@ -161,6 +161,19 @@ describe('the goal screen: adding', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
+  it('name and why start in lowercase and save as typed (spec 3.8 v10.1)', async () => {
+    seed();
+    const screen = await wrap(<GoalScreen />);
+
+    expect(screen.getByLabelText('Name').props.autoCapitalize).toBe('none');
+    expect(screen.getByLabelText('Why').props.autoCapitalize).toBe('none');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'marathon');
+    await fireEvent.changeText(screen.getByLabelText('Why'), 'for health');
+    await fireEvent.press(screen.getByText('Add'));
+
+    expect(getAllFakeGoals().map((g) => [g.name, g.why])).toEqual([['marathon', 'for health']]);
+  });
+
   it('the name counter shows n / 16', async () => {
     seed();
     const screen = await wrap(<GoalScreen />);
