@@ -171,6 +171,8 @@ Changing any time setting reschedules the notification immediately and recompute
 - **Linked tasks** show the same 10pt soft dot in a 20pt left column; unlinked tasks keep that column empty, so the text stays aligned.
 - **Tapping a task still does nothing** (unchanged; swipe completes).
 - **Linking** happens only while adding a task: a row of goal chips (soft dot + name) above the input bar; one tap links, no tap means no link. A task can't be re-linked later (tasks aren't editable).
+  - **The chip resets after every added task (v10.1, owner):** each new task starts with **no goal selected**. Linking is a deliberate tap every time; nothing carries over to the next task.
+- **Goal name and why start in lowercase** (`autoCapitalize="none"`, v10.1), the same as task input.
 - **All goal management lives in Settings → Goals:** add (while fewer than 3), edit the name, why and colour (goals **are** editable), and **Done** / **Let it go**. Both remove the goal; the two words exist only for the owner's sense of closure.
 - **No "set a new goal?" prompt** after Done or Let it go. An emptier goal line is the accomplishment; a new goal is added only when the owner decides to, in Settings.
 - **Lifetime:** per calendar year. At the first open of a new year, a re-commit sheet (like the evening sheet) lists last year's goals **unselected**: keep (re-commit) or let go. Kept goals show a quiet "since <year>" in Settings → Goals.
