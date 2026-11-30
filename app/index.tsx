@@ -260,7 +260,7 @@ export default function HomeScreen() {
           row's own gesture-handler Swipeable for the same touch. Taps
           outside a row blur natively via keyboardShouldPersistTaps.
         */}
-        <View style={styles.listArea} onLayout={handleListAreaLayout}>
+        <View style={styles.listArea} onLayout={handleListAreaLayout} testID="list-area">
           <FlatList
             ref={listRef}
             data={tasks}
@@ -312,7 +312,9 @@ function makeStyles(colors: Colors) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
-    listArea: { flex: 1 },
+    // Clips the list at its own top edge (TASK_16 #4): with the keyboard up the
+    // list area shrinks, and rows must never draw up into the header.
+    listArea: { flex: 1, overflow: 'hidden' },
     listContent: { paddingTop: layout.listTopGap, paddingBottom: layout.fabSize + 32 },
     emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     empty: { fontSize: type.empty, color: colors.muted },

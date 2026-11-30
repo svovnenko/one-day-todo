@@ -23,7 +23,7 @@ export function Header({ todayLabel, tomorrowLabel, selectedView, mode, onSelect
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const goals = useAppStore((s) => s.goals);
   return (
-    <View style={styles.header}>
+    <View style={styles.header} testID="header">
       <View style={styles.row}>
         <View style={styles.labels}>
           <Pressable onPress={() => onSelectView('today')} hitSlop={8}>
@@ -60,7 +60,10 @@ export function Header({ todayLabel, tomorrowLabel, selectedView, mode, onSelect
 
 function makeStyles(colors: Colors) {
   return StyleSheet.create({
-    header: { paddingHorizontal: 16, paddingTop: 8 },
+    // A solid block above the list (TASK_16 #4): the day line and the goals
+    // line sit in normal flow on the screen background, and zIndex keeps the
+    // header above the list, so no task ever shows through it.
+    header: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: colors.background, zIndex: 1 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { StyleSheet, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -6,6 +6,7 @@ import HomeScreen from '../app/index';
 import * as goalsRepo from '@/db/goalsRepo';
 import * as tasksRepo from '@/db/tasksRepo';
 import { useAppStore } from '@/store/useAppStore';
+import { darkColors, lightColors } from '@/theme';
 import { resetFakeRepos } from './testUtils/fakeRepos';
 
 // Spec 3.8 v10 on the main screen: the goals line under the date, the dot
@@ -30,6 +31,10 @@ function renderHome() {
       <HomeScreen />
     </SafeAreaProvider>
   );
+}
+
+function styleOf(element: { props: Record<string, unknown> }): ViewStyle {
+  return StyleSheet.flatten(element.props.style as ViewStyle) ?? {};
 }
 
 function dotColor(element: { props: Record<string, unknown> }): unknown {
@@ -67,6 +72,29 @@ describe('the goals line (spec 3.8)', () => {
     expect(screen.getByText('Apartment')).toBeTruthy();
     expect(screen.queryByText('for health')).toBeNull(); // the why lives in Settings, not here
     expect(screen.queryByText(/2026/)).toBeNull(); // no year shown
+  });
+
+  it('is part of a solid header above a clipped list, so tasks never scroll under it (TASK_16 #4)', async () => {
+    goalsRepo.add({ name: 'Ololo', why: '', color: SAGE }, 2026);
+    for (let i = 1; i <= 10; i++) tasksRepo.add(WED, `task ${i}`);
+    const screen = await renderHome();
+    const header = await screen.findByTestId('header');
+    const listArea = screen.getByTestId('list-area');
+
+    expect(within(header).getByTestId('goals-line')).toBeTruthy(); // in the header's normal flow
+    const headerStyle = styleOf(header);
+    expect(headerStyle.position).toBeUndefined(); // not absolutely positioned
+    expect(headerStyle.backgroundColor).toBe(lightColors.background);
+    expect(headerStyle.zIndex).toBe(1);
+    expect(header.parent).toBe(listArea.parent); // siblings: the list starts below the header
+    expect(styleOf(listArea).overflow).toBe('hidden');
+
+    await fireEvent.press(screen.getByLabelText('Add task')); // keyboard open: same structure
+    expect(styleOf(screen.getByTestId('list-area')).overflow).toBe('hidden');
+
+    await act(async () => useAppStore.getState().updateAppearance('dark'));
+    const darkHeader = styleOf(screen.getByTestId('header'));
+    expect(darkHeader.backgroundColor).toBe(darkColors.background);
   });
 
   it('is absent with no goals', async () => {
