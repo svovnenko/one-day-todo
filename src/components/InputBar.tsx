@@ -24,8 +24,9 @@ type Props = {
  * state so a keystroke only re-renders this component.
  *
  * Spec 3.8 v10: with goals, a `Why` chip row sits above the field. One
- * chip at most; it stays selected for the next tasks of this session and
- * resets when the bar closes (this component mounts fresh per session).
+ * chip at most, and it resets after every added task (v10.1), so linking
+ * is a deliberate tap each time. It also resets when the bar closes (this
+ * component mounts fresh per session).
  */
 export function InputBar({ onAdd, onClose }: Props) {
   const { colors } = useTheme();
@@ -76,7 +77,11 @@ export function InputBar({ onAdd, onClose }: Props) {
     const text = draftRef.current;
     draftRef.current = '';
     setDraft('');
-    if (text.trim().length > 0) onAdd(text, goalIdRef.current);
+    if (text.trim().length === 0) return;
+    onAdd(text, goalIdRef.current);
+    // Spec 3.8 v10.1: every new task starts with no goal selected.
+    goalIdRef.current = null;
+    setGoalId(null);
   }
 
   const remaining = MAX_TASK_LENGTH - draft.length;

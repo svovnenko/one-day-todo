@@ -99,18 +99,31 @@ it('no chip selected: the task has no link', async () => {
   expect(goalOf('dentist')).toBeNull();
 });
 
-it('a selected chip links the task, and stays selected for the next one', async () => {
+it('a selected chip links the task, then resets: the next task has no link (spec 3.8 v10.1)', async () => {
   const { marathon } = seedGoals();
   const screen = await renderHome();
   await openInput(screen);
 
   await fireEvent.press(chip(screen, 'Marathon'));
+  await submit(screen, 'a');
+  expect(chip(screen, 'Marathon').props.accessibilityState.selected).toBe(false);
+  await submit(screen, 'b');
+
+  expect(goalOf('a')).toBe(marathon.id);
+  expect(goalOf('b')).toBeNull();
+});
+
+it('an empty Return adds nothing and keeps the selection', async () => {
+  const { marathon } = seedGoals();
+  const screen = await renderHome();
+  await openInput(screen);
+
+  await fireEvent.press(chip(screen, 'Marathon'));
+  await submit(screen, '   ');
+  expect(chip(screen, 'Marathon').props.accessibilityState.selected).toBe(true);
   await submit(screen, 'run 1 mile');
-  await submit(screen, 'stretch');
 
   expect(goalOf('run 1 mile')).toBe(marathon.id);
-  expect(goalOf('stretch')).toBe(marathon.id);
-  expect(chip(screen, 'Marathon').props.accessibilityState.selected).toBe(true);
 });
 
 it('tapping the selected chip again deselects it', async () => {

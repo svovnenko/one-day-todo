@@ -125,7 +125,6 @@ it('add a task with a chip selected: it shows the dot; without one: no dot', asy
   await fireEvent.press(screen.getByRole('button', { name: 'Marathon' }));
   await fireEvent.changeText(input, 'run 1 mile');
   await fireEvent(input, 'submitEditing');
-  await fireEvent.press(screen.getByRole('button', { name: 'Marathon' })); // deselect
   await fireEvent.changeText(input, 'dentist');
   await fireEvent(input, 'submitEditing');
 
