@@ -213,7 +213,7 @@ export default function HomeScreen() {
   // (wraps footerLines()) so combinations are unit tested, not re-derived here.
   const footerLineList = useFooterLines();
   const footerElement = useMemo(() => {
-    if (footerLineList.length === 0) return null;
+    if (footerLineList.length === 0) return undefined;
     return (
       <View style={styles.footerBlock}>
         {footerLineList.map((line) =>

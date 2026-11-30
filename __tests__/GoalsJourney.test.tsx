@@ -48,7 +48,7 @@ type Screen = Awaited<ReturnType<typeof renderTree>>;
 
 function dotColor(screen: Screen, taskId: string): unknown {
   const dot = screen.getByTestId(`task-goal-dot-${taskId}`);
-  return StyleSheet.flatten(dot.props.style as ViewStyle).backgroundColor;
+  return StyleSheet.flatten(dot.props.style as ViewStyle)?.backgroundColor;
 }
 
 function taskId(text: string): string {

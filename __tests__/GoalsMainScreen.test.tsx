@@ -33,7 +33,7 @@ function renderHome() {
 }
 
 function dotColor(element: { props: Record<string, unknown> }): unknown {
-  return StyleSheet.flatten(element.props.style as ViewStyle).backgroundColor;
+  return StyleSheet.flatten(element.props.style as ViewStyle)?.backgroundColor;
 }
 
 beforeEach(() => {

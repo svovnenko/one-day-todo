@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GoalDot } from '@/components/GoalDot';
@@ -37,7 +37,7 @@ export function InputBar({ onAdd, onClose }: Props) {
   // listener so it always has the latest values without resubscribing.
   const draftRef = useRef('');
   const goalIdRef = useRef<string | null>(null);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   // Guards against this bar's own Keyboard.dismiss() (in the parent's
   // onClose) re-triggering this same keyboardDidHide listener -- a plain
   // boolean is enough since each mount only ever has one close to guard.

@@ -47,6 +47,7 @@ The target user is the owner only (single user, a personal app).
 **Known limitations (accepted by the owner):**
 - Data lives inside Expo Go's sandbox, so deleting Expo Go deletes the tasks. A future store build starts empty. **No task backup**: completed and expired tasks are permanent by design (owner decision, v3).
 - A new Expo Go release may need the project to be upgraded (`npx expo install expo@latest && npx expo install --fix`) before it opens again.
+- Expo Go forces SDK upgrades: when Expo Go updates to a new SDK, run an upgrade task like UPGRADE-58 before the app can open again. A store/dev build would remove this dependency.
 
 ### 2.1 Backup of the app itself (code)
 - Put the project in **git** from the first commit and push it to a **private GitHub repository**. That is the backup of the app itself.

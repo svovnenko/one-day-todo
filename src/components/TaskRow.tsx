@@ -92,7 +92,7 @@ export const TaskRow = memo(function TaskRow({ task, onSwipeThreshold, onAnimati
           testID={`task-swipeable-${task.id}`}
           friction={2}
           leftThreshold={80}
-          dragOffsetFromLeftEdge={5}
+          dragOffsetFromLeft={5}
           overshootLeft={false}
           enabled={!isCompleting}
           renderLeftActions={() => (
