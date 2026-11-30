@@ -3,8 +3,10 @@ import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { GoalDot } from '@/components/GoalDot';
 import type { Task } from '@/db/tasksRepo';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppStore } from '@/store/useAppStore';
 import { buildCarryOverCandidates, CarryOverCandidate } from '@/logic/carryOver';
 import { freeSlots } from '@/logic/limits';
 import { type Colors, layout } from '@/theme';
@@ -49,6 +51,9 @@ const LIST_FADE_HEIGHT = 24;
  */
 export function CarryOverSheet({ mode = 'evening', visible, tasks, targetTasks, onMove, onSkip, onDismiss }: Props) {
   const { colors } = useTheme();
+  const goals = useAppStore((s) => s.goals);
+  const showGoalColumn = goals.length > 0;
+  const goalColorById = useMemo(() => new Map(goals.map((g) => [g.id, g.color])), [goals]);
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { height: windowHeight } = useWindowDimensions();
   // Spec v8.1: points, not a percentage -- a percentage can't resolve
@@ -150,6 +155,7 @@ export function CarryOverSheet({ mode = 'evening', visible, tasks, targetTasks, 
                   : disabled
                     ? styles.rowTextFaded
                     : styles.rowTextUnselected;
+                const dotColor = task.goalId === null ? null : (goalColorById.get(task.goalId) ?? null);
                 return (
                   <Pressable
                     key={task.id}
@@ -159,10 +165,17 @@ export function CarryOverSheet({ mode = 'evening', visible, tasks, targetTasks, 
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: isSelected, disabled }}
                   >
-                    <Text style={[styles.rowText, textStyle]}>
-                      {task.text}
-                      {task.carryCount >= 1 ? <Text style={styles.counter}>{'  ×' + task.carryCount}</Text> : null}
-                    </Text>
+                    <View style={styles.rowMain}>
+                      {showGoalColumn ? (
+                        <View style={styles.goalColumn}>
+                          {dotColor ? <GoalDot color={dotColor} testID={`sheet-goal-dot-${task.id}`} /> : null}
+                        </View>
+                      ) : null}
+                      <Text style={[styles.rowText, textStyle]}>
+                        {task.text}
+                        {task.carryCount >= 1 ? <Text style={styles.counter}>{'  ×' + task.carryCount}</Text> : null}
+                      </Text>
+                    </View>
                     {isSelected ? (
                       <Text style={styles.checkmark}>✓</Text>
                     ) : blocked ? (
@@ -235,6 +248,10 @@ function makeStyles(colors: Colors) {
       paddingVertical: 6,
       gap: 12,
     },
+    // The dot column + text, as one block the row centres: a single line
+    // stays centred, and a wrapped row keeps the dot on its first line (spec 3.8).
+    rowMain: { flex: 1, flexDirection: 'row', alignItems: 'flex-start' },
+    goalColumn: { width: 20, height: 22, justifyContent: 'center' },
     // Wraps instead of truncating (spec v8) -- minHeight (38) + this
     // paddingVertical keeps a single-line row the same height as before.
     rowText: { flex: 1, fontSize: 17, lineHeight: 22 },

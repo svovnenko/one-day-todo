@@ -3,8 +3,10 @@ import { memo, useMemo, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { GoalDot } from '@/components/GoalDot';
 import type { Task } from '@/db/tasksRepo';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppStore } from '@/store/useAppStore';
 import { type Colors, layout, type } from '@/theme';
 
 type Props = {
@@ -31,6 +33,13 @@ const COLLAPSE_DURATION_MS = 200;
 export const TaskRow = memo(function TaskRow({ task, onSwipeThreshold, onAnimationComplete }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  // Spec 3.8: the column exists whenever any goal does (removing a goal clears
+  // every link, so with no goals no task can be linked), keeping linked and
+  // unlinked text aligned. The colour is read live, so goal edits repaint.
+  const showGoalColumn = useAppStore((s) => s.goals.length > 0);
+  const goalColor = useAppStore((s) =>
+    task.goalId === null ? null : (s.goals.find((g) => g.id === task.goalId)?.color ?? null)
+  );
   const [isCompleting, setIsCompleting] = useState(false);
   // Only applied once the collapse animation starts -- until then the
   // row sizes itself naturally, giving a real measured height to collapse
@@ -97,6 +106,11 @@ export const TaskRow = memo(function TaskRow({ task, onSwipeThreshold, onAnimati
           onSwipeableOpen={() => handleFullSwipe()}
         >
           <View style={styles.row}>
+            {showGoalColumn ? (
+              <View style={styles.goalColumn}>
+                {goalColor ? <GoalDot color={goalColor} testID={`task-goal-dot-${task.id}`} /> : null}
+              </View>
+            ) : null}
             <Text style={[styles.text, isCompleting && styles.textCompleting]}>
               {task.text}
               {task.carryCount >= 1 ? (
@@ -114,14 +128,18 @@ function makeStyles(colors: Colors) {
   return StyleSheet.create({
     row: {
       minHeight: layout.rowHeight,
-      justifyContent: 'center',
+      flexDirection: 'row',
+      alignItems: 'flex-start',
       paddingHorizontal: layout.screenPadding,
       paddingVertical: 6,
       backgroundColor: colors.background,
     },
+    // Spec 3.8: 20pt wide, one text line (26) tall, so the dot sits centred
+    // on the first line however many lines the text wraps to.
+    goalColumn: { width: 20, height: 26, justifyContent: 'center' },
     // lineHeight 26 + 6pt padding = layout.rowHeight (38) for one line --
     // matches the pre-wrap look; extra lines just grow the row.
-    text: { fontSize: type.task, lineHeight: 26, color: colors.text },
+    text: { flex: 1, fontSize: type.task, lineHeight: 26, color: colors.text },
     textCompleting: { color: colors.faint, textDecorationLine: 'line-through' },
     counter: { fontSize: type.counter, color: colors.faint },
     actionBackground: {
